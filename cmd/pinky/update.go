@@ -130,7 +130,7 @@ func runUpdate(args []string) error {
 	fs := flag.NewFlagSet("pinky update", flag.ContinueOnError)
 	checkOnly := fs.Bool("check", false, "only say whether a newer version is out")
 	if err := fs.Parse(args); err != nil {
-		return err
+		return flagError(err)
 	}
 	if !update.IsRelease(version) {
 		return fmt.Errorf("this is a development build (%s), which doesn't update itself", version)

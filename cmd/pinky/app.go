@@ -43,7 +43,7 @@ func runApp(args []string) error {
 	background := fs.Bool("background", false, "start in the menu bar without a window; it opens when something needs you")
 	verbose := fs.Bool("verbose", false, "log debug messages")
 	if err := fs.Parse(args); err != nil {
-		return err
+		return flagError(err)
 	}
 	// Opened from its icon, Pinky has no terminal for its errors: say in a
 	// dialog why it could not start. Started in the background, an agent's

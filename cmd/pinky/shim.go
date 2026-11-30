@@ -24,7 +24,7 @@ func runMCP(args []string) error {
 	fs := flag.NewFlagSet("pinky mcp", flag.ContinueOnError)
 	fake := fs.Bool("fake", false, "when no gateway runs, start one with fake phones")
 	if err := fs.Parse(args); err != nil {
-		return err
+		return flagError(err)
 	}
 	dirs, err := api.DefaultDirs()
 	if err != nil {
