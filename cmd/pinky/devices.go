@@ -141,15 +141,29 @@ func runNeeds(args []string) error {
 	return w.Flush()
 }
 
+// decideDecisions are the words `pinky decide` answers a need with, and the
+// decision each one sends: `allow` is the one the app offers as Allow.
+var decideDecisions = map[string]gateway.Decision{
+	"allow":        gateway.AllowOnce,
+	"allow_task":   gateway.AllowTask,
+	"allow_always": gateway.AllowAlways,
+	"deny":         gateway.Deny,
+	"take_over":    gateway.TakeOver,
+}
+
 // runDecide answers a need. The gateway accepts it only when it runs fake
 // phones; real approvals happen in the app.
 func runDecide(args []string) error {
 	if len(args) < 2 {
-		return errors.New("usage: pinky decide <need-id> allow|allow_task|allow_always|deny|take_over [note]")
+		return &exitError{code: 2, err: errors.New("needs a request and a decision: pinky decide <need-id> allow|allow_task|allow_always|deny|take_over [note]")}
 	}
-	d := gateway.Decision(args[1])
-	if args[1] == "allow" {
-		d = gateway.AllowOnce
+	// The word is checked before the gateway is looked for: as it was, a
+	// typo read as "no gateway running", and with a gateway as its "unknown
+	// decision", which names no word to pick instead. A word `pinky decide`
+	// does not take is a usage error, as in the other commands: 2.
+	d, ok := decideDecisions[args[1]]
+	if !ok {
+		return &exitError{code: 2, err: fmt.Errorf("%q is not a decision: use allow, allow_task, allow_always, deny or take_over", args[1])}
 	}
 	ctl, err := control()
 	if err != nil {
