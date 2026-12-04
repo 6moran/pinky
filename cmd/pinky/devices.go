@@ -115,7 +115,33 @@ func statusColumn(d gateway.DeviceView) string {
 }
 
 // runNeeds lists what waits for the person. A development aid.
+// needsUsage is what `pinky needs -h` prints, and what a word the command
+// does not take ends with.
+const needsUsage = `Usage: pinkyctl needs
+
+Lists what Pinky is waiting for you to answer, one a line, as the app's
+window shows it. A development aid, for a gateway running fake phones.
+`
+
 func runNeeds(args []string) error {
+	fs := flag.NewFlagSet("pinky needs", flag.ContinueOnError)
+	fs.Usage = func() { fmt.Fprint(fs.Output(), needsUsage) }
+	if err := fs.Parse(args); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			return err
+		}
+		// Said once, with the usage above: a bad flag is a usage error,
+		// 2, as in `pinky devices`.
+		return &exitError{code: 2}
+	}
+	// As it was, the command line was never looked at: with a gateway
+	// running, `pinky needs --bogus` and `pinky needs foo` listed the needs
+	// and quit 0, as if the flag were one the command takes.
+	if fs.NArg() > 0 {
+		fmt.Fprintf(fs.Output(), "pinky needs: unexpected %q: it takes nothing, no words and no flags\n\n", fs.Arg(0))
+		fs.Usage()
+		return &exitError{code: 2}
+	}
 	ctl, err := control()
 	if err != nil {
 		return err
