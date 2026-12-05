@@ -161,9 +161,7 @@ func entryLine(e ostrace.LogEntry) driver.LogLine {
 	} else if e.ImageName != "" {
 		l.Tag = path.Base(e.ImageName)
 	}
-	if len(l.Text) > logTextMax {
-		l.Text = l.Text[:logTextMax] + "…"
-	}
+	l.Text = clip(l.Text, logTextMax)
 	return l
 }
 

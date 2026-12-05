@@ -408,11 +408,7 @@ func sortedKeys[V any](m map[string]V) []string {
 	return keys
 }
 
-// oneLine joins s into one line of at most max bytes.
+// oneLine joins s into one line of at most max bytes, cut on a character.
 func oneLine(s string, max int) string {
-	s = strings.Join(strings.Fields(s), " ")
-	if len(s) > max {
-		s = s[:max] + "…"
-	}
-	return s
+	return clip(strings.Join(strings.Fields(s), " "), max)
 }
