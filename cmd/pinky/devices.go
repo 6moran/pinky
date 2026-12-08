@@ -44,7 +44,11 @@ func runDevices(args []string) error {
 		if *fake {
 			providers, _ = demo.World()
 		} else {
-			providers = realProviders(slog.New(slog.NewTextHandler(os.Stderr, nil)))
+			// What the providers log is for the app's log; this command
+			// says what a missing tool means itself, below, on the same
+			// stream. The iOS provider's hint at start-up would otherwise
+			// come twice, once timestamped and once as "ios: …".
+			providers = realProviders(slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelWarn})))
 		}
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 		defer cancel()
