@@ -8,6 +8,7 @@ import (
 	"regexp"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/DIYgod/pinky/internal/approval"
 	"github.com/DIYgod/pinky/internal/driver"
@@ -698,11 +699,20 @@ func joinSteps(steps []string) string {
 	return strings.Join(out, "; ")
 }
 
+// lower lowercases the first character of s, and only the first: "Set the
+// appearance to dark" becomes "set the appearance to dark" in a sentence
+// that lists several steps. It reads the character, not the byte: one such
+// as 你 or Ä is longer than a byte, and cutting it leaves text no one can
+// read.
 func lower(s string) string {
 	if s == "" {
 		return s
 	}
-	return strings.ToLower(s[:1]) + s[1:]
+	r, size := utf8.DecodeRuneInString(s)
+	if r == utf8.RuneError && size == 1 {
+		return s // not UTF-8: there is no character to change
+	}
+	return strings.ToLower(string(r)) + s[size:]
 }
 
 func switchNoun(name string) string {
