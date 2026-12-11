@@ -87,9 +87,17 @@ func (sc *Scheduler) Tick(now time.Time, h Host) time.Time {
 		busy := sc.running != ""
 		sc.mu.Unlock()
 		if busy {
-			// Another schedule's task runs: wait for it, as long as the
-			// time is not missed.
-			waiting = true
+			// Another schedule's task runs, which is the phone being busy
+			// (SkipBusy): the time waits for it, as one Host.Check says is
+			// busy waits, and is skipped with that reason after Wait. It is
+			// not one Pinky was not running for: the person is told of a
+			// skip as one (the skip reasons in docs/notes/schedules.md), and
+			// Pinky ran.
+			if now.Sub(d.at) < sc.Wait {
+				waiting = true
+				continue
+			}
+			sc.skip(h, s, Run{Due: d.at, Missed: d.missed}, SkipBusy, now)
 			continue
 		}
 		why := h.Check(s)

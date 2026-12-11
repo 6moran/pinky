@@ -402,3 +402,45 @@ func TestStore(t *testing.T) {
 		t.Errorf("Delete: %v, %d left", err, len(st2.List()))
 	}
 }
+
+// TestTickWaitsForAnotherSchedule: a time due while another schedule's task
+// runs waits for it, as a time the phone is busy with does, and is skipped
+// as busy after DefaultWait. It is not told as a time Pinky was not running
+// for: Pinky was (docs/notes/schedules.md, the skip reasons).
+func TestTickWaitsForAnotherSchedule(t *testing.T) {
+	st := newStore(t)
+	sc := New(st)
+	defer sc.Close()
+	h := newHost()
+	release := make(chan struct{})
+	defer close(release)
+	h.run = func(s Schedule, r Run) Run {
+		<-release // the first schedule's task runs on
+		r.End = "done"
+		return r
+	}
+	created := at(shanghai, "2026-11-13 06:00")
+	if _, err := st.Save(Schedule{Task: "A long one", Repeat: Once, Date: "2026-11-13", Times: []string{"08:00"}}, created); err != nil {
+		t.Fatal(err)
+	}
+	second, err := st.Save(Schedule{Task: "The next one", Repeat: Once, Date: "2026-11-13", Times: []string{"08:05"}}, created)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sc.Tick(at(shanghai, "2026-11-13 08:00"), h) // the first starts, and runs on
+	sc.Tick(at(shanghai, "2026-11-13 08:05"), h) // the second is due while it runs
+	if n := len(h.reports); n != 0 {
+		t.Fatalf("the second was reported while the first ran: %+v", h.reports)
+	}
+	// Past DefaultWait the second is skipped, as busy.
+	sc.Tick(at(shanghai, "2026-11-13 08:21"), h)
+	if n := len(h.reports); n != 1 {
+		t.Fatalf("%d reports after the wait, want the skipped second", n)
+	}
+	if r := h.last(); r.End != Skipped || r.Reason != SkipBusy {
+		t.Errorf("after the wait: %+v", r)
+	}
+	if got, _ := st.Get(second.ID); len(got.Runs) != 1 || got.Runs[0].Reason != SkipBusy {
+		t.Errorf("the second's runs: %+v", got.Runs)
+	}
+}
