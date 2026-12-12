@@ -140,8 +140,7 @@ func runTask(args []string) error {
 		taskUsage(os.Stdout)
 		return nil
 	default:
-		taskUsage(os.Stderr)
-		return &exitError{code: exitTaskError}
+		return taskWordError(sub)
 	}
 	fs.Usage = func() { taskUsage(fs.Output()) }
 	if err := fs.Parse(args); err != nil {
@@ -191,6 +190,18 @@ func runTask(args []string) error {
 func taskUsageError(fs *flag.FlagSet, msg string) error {
 	fmt.Fprintf(fs.Output(), "pinky task: %s\n\n", msg)
 	taskUsage(fs.Output())
+	return &exitError{code: exitTaskError}
+}
+
+// taskWordError ends a `pinky task` that named no command it knows with
+// 2, after saying which word it does not know and printing the usage, as
+// `pinky companion` names a word it does not take. It named none before:
+// a typo such as `pinky task statu` printed the usage alone, with nothing
+// saying what was wrong, while the pieces a command lacks there (run
+// needs the task) say it.
+func taskWordError(word string) error {
+	fmt.Fprintf(os.Stderr, "pinky task: it has no command %q: run, status, steer, cancel and list are the ones\n\n", word)
+	taskUsage(os.Stderr)
 	return &exitError{code: exitTaskError}
 }
 

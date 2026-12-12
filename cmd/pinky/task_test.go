@@ -5,6 +5,9 @@ import (
 	"context"
 	"errors"
 	"flag"
+	"io"
+	"os"
+	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -401,4 +404,46 @@ func TestTaskMessage(t *testing.T) {
 			t.Errorf("%s: %q, want %q", name, got, summary)
 		}
 	}
+}
+
+// TestTaskWord: a command line that names no command `pinky task` knows
+// says which word it does not know, and ends with 2, as `pinky companion`
+// names a word it does not take. It printed the usage alone before, so a
+// typo such as `pinky task statu` read as a plain dump of the commands,
+// with nothing saying what was wrong, while the pieces a command lacks
+// there (run needs the task) say it.
+func TestTaskWord(t *testing.T) {
+	for _, word := range []string{"statu", "--bogus", "Task"} {
+		out, code := captureStderr(t, func() int { return exitCode(runTask([]string{word})) })
+		if code != exitTaskError {
+			t.Errorf("%q exits %d, want %d", word, code, exitTaskError)
+		}
+		if want := "pinky task: it has no command " + strconv.Quote(word); !strings.Contains(out, want) {
+			t.Errorf("%q said %q, want %q", word, firstLine(out), want)
+		}
+		if !strings.Contains(out, "pinkyctl task status") {
+			t.Errorf("%q said %q, want the usage too", word, firstLine(out))
+		}
+	}
+}
+
+// captureStderr runs f with Pinky's stderr going into a pipe, and returns
+// what it said and the exit status f ended with.
+func captureStderr(t *testing.T, f func() int) (string, int) {
+	t.Helper()
+	old := os.Stderr
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	os.Stderr = w
+	code := f()
+	w.Close()
+	os.Stderr = old
+	b, err := io.ReadAll(r)
+	r.Close()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b), code
 }
