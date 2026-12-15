@@ -591,9 +591,17 @@ func sizeText(n int64) string {
 	case n < 1024:
 		return fmt.Sprintf("%d B", n)
 	case n < 1024*1024:
-		return fmt.Sprintf("%.1f KB", float64(n)/1024)
+		if s := fmt.Sprintf("%.1f", float64(n)/1024); s != "1024.0" {
+			return s + " KB"
+		}
+		return "1.0 MB"
+	case n < 1024*1024*1024:
+		if s := fmt.Sprintf("%.1f", float64(n)/(1024*1024)); s != "1024.0" {
+			return s + " MB"
+		}
+		return "1.0 GB"
 	}
-	return fmt.Sprintf("%.1f MB", float64(n)/(1024*1024))
+	return fmt.Sprintf("%.1f GB", float64(n)/(1024*1024*1024))
 }
 
 // notListening says why Pinky's proxy takes no traffic from a phone;
