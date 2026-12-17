@@ -31,6 +31,7 @@ import (
 	"net"
 	"strconv"
 	"time"
+	"unicode/utf8"
 
 	"github.com/danielpaulus/go-ios/ios/tunnel/tlspsk"
 	"golang.org/x/crypto/chacha20poly1305"
@@ -457,11 +458,17 @@ func bytesOf(v any) ([]byte, error) {
 	return nil, fmt.Errorf("binary value of type %T", v)
 }
 
-// brief is a short rendering of a message for errors.
+// brief is a short rendering of a message for errors: at most 300 bytes of
+// its JSON, cut between characters, since a phone's words may be Chinese or
+// hold emoji.
 func brief(v any) string {
 	b, _ := json.Marshal(v)
 	if len(b) > 300 {
-		b = append(b[:300], "…"...)
+		cut := 300
+		for cut > 0 && !utf8.RuneStart(b[cut]) {
+			cut--
+		}
+		b = append(b[:cut], "…"...)
 	}
 	return string(b)
 }
