@@ -8,6 +8,7 @@ import (
 	"io"
 	"reflect"
 	"strings"
+	"unicode/utf8"
 )
 
 // This file changes one member of an object in a JSON settings file, which
@@ -33,8 +34,15 @@ func (e *errNotJSON) Error() string {
 // notJSON is an errNotJSON at off in src.
 func notJSON(src []byte, off int, msg string) error {
 	off = min(off, len(src))
+	lineStart := bytes.LastIndexByte(src[:off], '\n') + 1
 	line := bytes.Count(src[:off], []byte("\n")) + 1
-	col := off - (bytes.LastIndexByte(src[:off], '\n') + 1) + 1
+	// The column counts characters, as editors do, not bytes: a key such as
+	// "名字" is six bytes but two columns. The byte order mark is not shown.
+	start := lineStart
+	if lineStart == 0 && off >= 3 && bytes.HasPrefix(src, []byte("\xef\xbb\xbf")) {
+		start = 3
+	}
+	col := utf8.RuneCount(src[start:off]) + 1
 	return &errNotJSON{line: line, col: col, msg: msg}
 }
 
