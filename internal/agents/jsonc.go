@@ -303,12 +303,37 @@ func (d *jdoc) decoded() (any, error) {
 	dec.UseNumber()
 	var v any
 	if err := dec.Decode(&v); err != nil {
-		return nil, &errNotJSON{msg: err.Error()}
+		return nil, d.decodeError(err)
 	}
 	if _, err := dec.Token(); err != io.EOF {
 		return nil, &errNotJSON{msg: "text after the end of the value"}
 	}
 	return v, nil
+}
+
+// decodeError places an error from the JSON reader at the byte it stopped
+// at: after the byte Offset of a syntax error, or at the end of the file
+// when the text ends in the middle of a value. plain reads through a byte
+// order mark, so a column on the first line counts from behind it.
+func (d *jdoc) decodeError(err error) error {
+	at := len(d.src)
+	var se *json.SyntaxError
+	if errors.As(err, &se) {
+		at = int(se.Offset) - 1
+	}
+	at = max(0, min(at, len(d.src)))
+	start, line := 0, 1
+	if i := bytes.LastIndexByte(d.src[:at], '\n'); i >= 0 {
+		start = i + 1
+		line = bytes.Count(d.src[:at], []byte("\n")) + 1
+	} else if d.bom > 0 {
+		start = d.bom
+	}
+	col := 1
+	for range string(d.src[start:at]) {
+		col++
+	}
+	return &errNotJSON{line: line, col: col, msg: err.Error()}
 }
 
 // readJSONC reads a settings file's value: nil for an empty one.
