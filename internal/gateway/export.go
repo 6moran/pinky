@@ -361,7 +361,12 @@ func shortDuration(d time.Duration) string {
 	case d < time.Second:
 		return fmt.Sprintf("%d ms", d.Milliseconds())
 	case d < time.Minute:
-		return fmt.Sprintf("%.1f s", d.Seconds())
+		// A tenth under a minute ("59.95 s") would round to "60.0 s":
+		// it is a minute, as a size just under the next unit is that unit.
+		if s := fmt.Sprintf("%.1f", d.Seconds()); s != "60.0" {
+			return s + " s"
+		}
+		return "1 min 0 s"
 	case d < time.Hour:
 		return fmt.Sprintf("%d min %d s", int(d.Minutes()), int(d.Seconds())%60)
 	}
