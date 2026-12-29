@@ -1014,7 +1014,12 @@ func amountText(tokens int64, cost float64, unpriced int64) string {
 	if unpriced < tokens {
 		prec := 2
 		if cost < 1 {
+			// Three decimals for a cost under a dollar, unless that would
+			// read 1.000: a cost of 0.9996 is US$1.00, as one of 1 is.
 			prec = 3
+			if strconv.FormatFloat(cost, 'f', 3, 64) == "1.000" {
+				prec = 2
+			}
 		}
 		s += " · " + locales.AskDollars(strconv.FormatFloat(cost, 'f', prec, 64))
 	}
