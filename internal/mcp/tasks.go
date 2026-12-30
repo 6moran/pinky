@@ -498,27 +498,44 @@ func taskUsage(t Task) string {
 	mins := max(int((t.Elapsed - t.Waited).Minutes()), 0)
 	if t.Continues > 0 {
 		// The limits count from the last Continue; the totals do not.
-		used := fmt.Sprintf("%d tokens", t.Tokens)
+		used := countWord(int(t.Tokens), "token")
 		if t.Priced {
 			used = fmt.Sprintf("US$%.2f", t.Cost)
 		}
-		return fmt.Sprintf("%s: %d steps, %d minutes and %s in all; continued %d times, each time within %s",
-			t.Model, t.Steps, mins, used, t.Continues, taskLimits(t))
+		return fmt.Sprintf("%s: %s, %s and %s in all; continued %s, each time within %s",
+			t.Model, countWord(t.Steps, "step"), countWord(mins, "minute"), used, continuesText(t.Continues), taskLimits(t))
 	}
-	cost := fmt.Sprintf("%d of %d tokens", t.Tokens, t.MaxTok)
+	cost := fmt.Sprintf("%d of %s", t.Tokens, countWord(int(t.MaxTok), "token"))
 	if t.Priced {
 		cost = fmt.Sprintf("US$%.2f of US$%.2f", t.Cost, t.MaxCost)
 	}
-	return fmt.Sprintf("%s: %d of %d steps, %d of %d minutes, %s", t.Model, t.Steps, t.MaxSteps, mins, int(t.MaxTime.Minutes()), cost)
+	return fmt.Sprintf("%s: %d of %s, %d of %s, %s", t.Model, t.Steps, countWord(t.MaxSteps, "step"), mins, countWord(int(t.MaxTime.Minutes()), "minute"), cost)
 }
 
 // taskLimits names a task's limits.
 func taskLimits(t Task) string {
-	cost := fmt.Sprintf("%d tokens", t.MaxTok)
+	cost := countWord(int(t.MaxTok), "token")
 	if t.Priced {
 		cost = fmt.Sprintf("US$%.2f", t.MaxCost)
 	}
-	return fmt.Sprintf("%d steps, %d minutes and %s", t.MaxSteps, int(t.MaxTime.Minutes()), cost)
+	return fmt.Sprintf("%s, %s and %s", countWord(t.MaxSteps, "step"), countWord(int(t.MaxTime.Minutes()), "minute"), cost)
+}
+
+// countWord counts a thing in words: "1 step", "3 steps", so that a limit
+// of one does not read "1 minutes".
+func countWord(n int, what string) string {
+	if n == 1 {
+		return "1 " + what
+	}
+	return fmt.Sprintf("%d %ss", n, what)
+}
+
+// continuesText says how often a task was continued: "once", "2 times".
+func continuesText(n int) string {
+	if n == 1 {
+		return "once"
+	}
+	return fmt.Sprintf("%d times", n)
 }
 
 // stepLine is a step on a line: tool, status, and why.
